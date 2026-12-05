@@ -121,12 +121,12 @@ h1 span{font-weight:700}
 <p class="note" role="status" id="sound-status">100 km/hを超えると一度鳴ります</p>
 </div>
 <p class="help">同乗者向けの参考表示です。iPhoneを車の進行方向に対してまっすぐ、縦向きで画面が車内側を向くように固定し、平らな場所に停車して操作してください。走行中は操作せず、運転者は車のメーターを優先してください。</p>
-<p class="foot">LOCAL ONLY / NO ROUTE LOG / NOT AN OBD-II READER</p>
+<p class="foot">LOCAL ONLY / NO ROUTE LOG / REV. 04</p>
 </main>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
-const G=9.80665, SAMPLE_MS=900, GPS_STALE=5000, MOTION_STALE=1800;
+const G=9.80665, SAMPLE_MS=1600, GPS_STALE=5000, MOTION_STALE=1800;
 const ALERT_OVER=100, ALERT_RESET=97;
 let chimeContext=null,chimeArmed=true;
 const chimeVoices=new Set();
@@ -187,13 +187,18 @@ async function testChime(){
 }
 
 let mode='idle',gen=0,watch=null,timer=null,raf=0,gpsAt=null,motionAt=null,started=0,geoFailed=false;
-let basis=null,cal=null,filt=null,pkLong=null,pkLat=null;
+let basis=null,cal=null,filt=null,filtAt=null,pkLong=null,pkLat=null;
 const isNum=Number.isFinite;
 const vec=v=>v&&isNum(v.x)&&isNum(v.y)&&isNum(v.z)?[v.x,v.y,v.z]:null;
 const sub=(a,b)=>a.map((v,i)=>v-b[i]),scale=(a,b)=>a.map(v=>v*b),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const unit=a=>{const n=Math.hypot(...a);return n>.001?scale(a,1/n):null;};
-const avg=a=>a[0].map((_,i)=>a.reduce((s,v)=>s+v[i],0)/a.length);
+function trimmedMean(xs){
+ const sorted=xs.slice().sort((a,b)=>a-b),cut=Math.floor(sorted.length*.20);
+ const core=sorted.slice(cut,sorted.length-cut);
+ return core.reduce((a,b)=>a+b,0)/core.length;
+}
+const midpoint=items=>[0,1,2].map(i=>trimmedMean(items.map(v=>v[i])));
 const set=(id,s)=>{const el=$(id);if(el.textContent!==s)el.textContent=s;};
 const n2=v=>Math.abs(v)<.005?'0.00':(v>0?'+':'')+v.toFixed(2);
 const segmentMasks={
@@ -248,7 +253,7 @@ function stop(){
  const wasLive=mode==='live'||mode==='pending';
  gen++;silenceChime();chimeArmed=true;if(watch!==null)navigator.geolocation.clearWatch(watch);watch=null;
  window.removeEventListener('devicemotion',onMotion);clearInterval(timer);timer=null;cancelAnimationFrame(raf);
- basis=null;cal=null;filt=null;motionAt=null;gpsAt=null;
+ basis=null;cal=null;filt=null;filtAt=null;motionAt=null;gpsAt=null;
  if(mode==='demo')paintPeaks();
  updateMode('idle');paintSpeed(null);paintG(null,null,false);
  set('gps-status',wasLive?'測定停止':'測定開始で位置情報を取得');
@@ -264,56 +269,67 @@ function onGps(p){
  paintSpeed(kph);checkChime(kph);set('gps-status','位置情報から取得中');
 }
 function calibrate(){
- if(mode!=='live')return;
- basis=null;filt=null;paintG(null,null,false);
- cal={t:performance.now(),samples:[],lin:[],method:null};
+ if(mode!=='live'||$('cal').disabled)return;
+ basis=null;filt=null;filtAt=null;paintG(null,null,false);
+ cal={t:performance.now(),samples:[]};
  $('cal').disabled=true;
- set('g-status','ゼロ調整中… 約1秒間、車とiPhoneを動かさないでください');
+ set('g-status','ゼロ調整中… 約2秒間、停車したままiPhoneに触れないでください');
 }
 function finishCalibration(c){
- const reset=msg=>{set('g-status',msg);};
- if(c.samples.length<4){reset('モーションデータが不足しています。再度ゼロ調整してください');return;}
- const gravity=avg(c.samples),up=unit(gravity);
- if(!up||Math.hypot(...gravity)<7||Math.hypot(...gravity)>12.5
-    ||c.samples.some(v=>Math.hypot(...sub(v,gravity))>.52)
-    ||c.lin.some(v=>Math.hypot(...v)>.60)){
-  reset('揺れを検出しました。平らな場所に停車して再調整してください');return;
+ const all=c.samples;
+ const withLinear=all.filter(v=>v.linear!==null);
+ const direct=withLinear.length>=Math.max(5,Math.ceil(all.length*.8));
+ const used=direct?withLinear:all;
+ const readings=used.map(v=>direct?sub(v.raw,v.linear):v.raw);
+ const gravity=midpoint(readings),up=unit(gravity),norm=Math.hypot(...gravity);
+ const group=Math.max(2,Math.ceil(readings.length*.28));
+ const head=midpoint(readings.slice(0,group)),tail=midpoint(readings.slice(-group));
+ const bias=direct?midpoint(withLinear.map(v=>v.linear)):gravity;
+ const unstable=readings.filter(v=>Math.hypot(...sub(v,gravity))>1.35).length;
+ const largeMotion=direct?withLinear.filter(v=>Math.hypot(...v.linear)>1.9).length:0;
+ if(!up||norm<6.8||norm>12.8||Math.hypot(...sub(tail,head))>1.05
+    ||unstable>readings.length*.25||largeMotion>withLinear.length*.25
+    ||(direct&&Math.hypot(...bias)>1.05)){
+  set('g-status','大きな揺れや向きの変化を検出しました。停車中に再調整してください');return;
  }
- if(up[1]<.45){reset('画面を車内側に向け、iPhoneを縦に立てて再調整してください');return;}
+ if(up[1]<.30){set('g-status','iPhoneの上を上向きにして、縦に固定してから再調整してください');return;}
  const x=[1,0,0],right=unit(sub(x,scale(up,dot(x,up)))),front=right&&unit(cross(up,right));
- if(!front){reset('iPhoneの向きを確認し、再調整してください');return;}
- basis={right,front,baseline:c.method==='linear'?avg(c.lin):gravity,method:c.method};
- set('g-status',c.method==='linear'?'測定中（停車時のゼロ調整済み）':'測定中（簡易補正：坂や端末の傾きの影響あり）');
+ if(!front){set('g-status','iPhoneの向きを確認し、再調整してください');return;}
+ basis={right,front,baseline:bias,method:direct?'linear':'raw'};
+ filt=[0,0];filtAt=performance.now();
+ paintG(0,0,false);
+ set('g-status',direct?'ゼロ調整完了 · 細かな振動を抑えて測定中':'ゼロ調整完了 · 簡易測定（坂や傾きの影響あり）');
 }
 function onMotion(e){
  if(mode!=='live')return;
  const raw=vec(e.accelerationIncludingGravity),linear=vec(e.acceleration);
- if(!raw)return;
- const t=performance.now();motionAt=t;
+ const t=performance.now();
  if(cal){
-  const method=linear?'linear':'raw';
-  if(cal.method&&cal.method!==method)return;
-  cal.method=method;
-  cal.samples.push(linear?sub(raw,linear):raw);
-  if(linear)cal.lin.push(linear);
-  if(t-cal.t>=SAMPLE_MS){
+  if(!raw)return;
+  motionAt=t;
+  cal.samples.push({raw,linear});
+  if(t-cal.t>=SAMPLE_MS&&cal.samples.length>=5){
    const c=cal;cal=null;$('cal').disabled=false;finishCalibration(c);
   }
   return;
  }
  if(!basis)return;
- if(basis.method==='linear'&&!linear){paintG(null,null,false);return;}
- const v=sub(basis.method==='linear'?linear:raw,basis.baseline);
+ const sensor=basis.method==='linear'?linear:raw;
+ if(!sensor)return;
+ motionAt=t;
+ const v=sub(sensor,basis.baseline);
  const f=dot(v,basis.front)/G,r=dot(v,basis.right)/G;
- filt=filt?[filt[0]*.74+f*.26,filt[1]*.74+r*.26]:[f,r];
- paintG(filt[0],filt[1],true);
+ const alpha=filtAt===null?1:1-Math.exp(-Math.max(1,Math.min(250,t-filtAt))/155);
+ filt=filt?[filt[0]+(f-filt[0])*alpha,filt[1]+(r-filt[1])*alpha]:[f,r];filtAt=t;
+ const quiet=v=>Math.abs(v)<.018?0:v;
+ paintG(quiet(filt[0]),quiet(filt[1]),true);
 }
 function checkStale(){
  const now=performance.now();
  if(gpsAt!==null&&now-gpsAt>GPS_STALE){paintSpeed(null);set('gps-status','GPSの更新が途切れました');gpsAt=null;}
  if(gpsAt===null&&!geoFailed&&now-started>9000&&$('gps-status').textContent==='GPSの測位中…')set('gps-status','GPSの測位を待っています');
- if(cal&&now-cal.t>2600){cal=null;$('cal').disabled=false;set('g-status','モーションを取得できません。Safariと権限を確認してください');}
- if(basis&&(motionAt===null||now-motionAt>MOTION_STALE)){basis=null;filt=null;paintG(null,null,false);set('g-status','センサーの更新が途切れました。停車中に再調整してください');}
+ if(cal&&now-cal.t>4200){cal=null;$('cal').disabled=false;set('g-status','モーションを取得できません。Safariと権限を確認してください');}
+ if(basis&&(motionAt===null||now-motionAt>MOTION_STALE)){basis=null;filt=null;filtAt=null;paintG(null,null,false);set('g-status','センサーの更新が途切れました。停車中に再調整してください');}
 }
 async function start(){
  if(mode==='demo')stop();
