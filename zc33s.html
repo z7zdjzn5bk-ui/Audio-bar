@@ -50,6 +50,37 @@ button:disabled{opacity:.46;cursor:default}
 @media(min-width:680px){.dashboard{grid-template-columns:1fr 1fr}.controls{grid-template-columns:repeat(4,minmax(0,1fr))}.speed-card{display:flex;flex-direction:column;justify-content:space-between}.speedline{margin:auto 0}.value{font-size:clamp(68px,13vw,130px)}}
 @media(orientation:landscape) and (max-height:520px){.gauge{width:min(54%,215px)}main{gap:7px}.panel{padding:7px}.dashboard{grid-template-columns:1fr 1fr}.speed-card{display:flex;flex-direction:column;justify-content:space-between}.speedline{margin:auto 0}.value{font-size:clamp(48px,11vw,96px)}.controls{grid-template-columns:repeat(4,minmax(0,1fr))}.foot{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* An original seven-segment face, with no downloaded fonts. */
+.tag,.label,.mode,.unit,.foot,.note,.help,button,.values div{
+  font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic",Meiryo,sans-serif;
+}
+.tag,.label,.unit,.mode,.foot{font-weight:750;letter-spacing:.12em}
+button{font-weight:800;letter-spacing:.08em}
+h1{font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif;font-weight:900;letter-spacing:.09em}
+h1 span{font-weight:700}
+.speedline{position:relative;gap:9px;align-items:flex-end;padding:5px 0 4px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.segment-bank{width:clamp(138px,52vw,242px);height:auto;display:block;color:var(--cyan);overflow:visible}
+.segment-bank polygon{fill:currentColor;opacity:.085}
+.segment-bank polygon.on{opacity:1;filter:drop-shadow(0 0 3px #35d9edaa)}
+.segment-bank[hidden]{display:none}
+.unit{padding-bottom:4px;letter-spacing:.07em}
+@media(orientation:landscape) and (max-height:520px){.segment-bank{width:clamp(122px,27vw,210px)}}
+
+/* Larger readouts while keeping the smaller iPhone layout within its screen. */
+.speedline{padding:8px 0 5px}
+.segment-bank{width:min(calc(100% - 50px),clamp(156px,67vw,320px))}
+.gauge{width:min(100%,332px)}
+.alert-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;border-top:1px solid var(--line);padding-top:7px}
+.alert-row button{min-width:92px}
+.alert-row label{display:flex;gap:7px;align-items:center;min-height:44px;font-weight:700}
+.alert-row label input{width:18px;height:18px;margin:0;accent-color:var(--cyan)}
+.alert-row .note{flex:1 1 140px}
+@media(orientation:landscape) and (max-height:520px){
+  .segment-bank{width:min(calc(100% - 50px),clamp(150px,32vw,270px))}
+  .gauge{width:min(66%,252px)}
+}
 </style>
 </head>
 <body>
@@ -57,13 +88,13 @@ button:disabled{opacity:.46;cursor:default}
 <header><div><p class="tag">SUZUKI SWIFT SPORT / ZC33S</p><h1>DRIVE <span>HUD</span></h1></div><span class="mode" id="mode" data-mode="idle">STANDBY</span></header>
 <div class="dashboard">
 <section class="panel speed-card" aria-labelledby="speed-label">
-  <div class="label"><span id="speed-label">01 / GPS SPEED</span><b>参考値</b></div>
-  <div class="speedline"><span class="value" id="speed" aria-label="速度：未計測">—</span><span class="unit">km/h</span></div>
+  <div class="label"><span id="speed-label">01 / 車速</span><b>参考値</b></div>
+  <div class="speedline"><span class="value sr-only" id="speed" aria-label="速度：未計測">—</span><svg id="segment-bank" class="segment-bank" viewBox="0 0 156 83" aria-hidden="true"><g data-digit="0" transform="translate(5 1)"><polygon data-segment="0" points="8,2 34,2 39,7 34,12 8,12 3,7"/><polygon data-segment="1" points="39,9 44,14 44,34 39,39 34,34 34,14"/><polygon data-segment="2" points="39,43 44,48 44,68 39,73 34,68 34,48"/><polygon data-segment="3" points="8,70 34,70 39,75 34,80 8,80 3,75"/><polygon data-segment="4" points="3,43 8,48 8,68 3,73 -2,68 -2,48"/><polygon data-segment="5" points="3,9 8,14 8,34 3,39 -2,34 -2,14"/><polygon data-segment="6" points="8,36 34,36 39,41 34,46 8,46 3,41"/></g><g data-digit="1" transform="translate(57 1)"><polygon data-segment="0" points="8,2 34,2 39,7 34,12 8,12 3,7"/><polygon data-segment="1" points="39,9 44,14 44,34 39,39 34,34 34,14"/><polygon data-segment="2" points="39,43 44,48 44,68 39,73 34,68 34,48"/><polygon data-segment="3" points="8,70 34,70 39,75 34,80 8,80 3,75"/><polygon data-segment="4" points="3,43 8,48 8,68 3,73 -2,68 -2,48"/><polygon data-segment="5" points="3,9 8,14 8,34 3,39 -2,34 -2,14"/><polygon data-segment="6" points="8,36 34,36 39,41 34,46 8,46 3,41" class="on"/></g><g data-digit="2" transform="translate(109 1)"><polygon data-segment="0" points="8,2 34,2 39,7 34,12 8,12 3,7"/><polygon data-segment="1" points="39,9 44,14 44,34 39,39 34,34 34,14"/><polygon data-segment="2" points="39,43 44,48 44,68 39,73 34,68 34,48"/><polygon data-segment="3" points="8,70 34,70 39,75 34,80 8,80 3,75"/><polygon data-segment="4" points="3,43 8,48 8,68 3,73 -2,68 -2,48"/><polygon data-segment="5" points="3,9 8,14 8,34 3,39 -2,34 -2,14"/><polygon data-segment="6" points="8,36 34,36 39,41 34,46 8,46 3,41"/></g></svg><span class="unit">km/h</span></div>
   <div class="speed-track" aria-hidden="true"><div id="speed-fill"></div></div>
   <p class="note" id="gps-status" role="status">測定開始で位置情報を取得</p>
 </section>
 <section class="panel g-card" aria-labelledby="g-label">
-  <div class="label"><span id="g-label">02 / G VECTOR</span><b>±1.0 G</b></div>
+  <div class="label"><span id="g-label">02 / 加速度</span><b>±1.0 G</b></div>
   <svg class="gauge" viewBox="0 0 260 204" role="img" aria-label="加速・減速・左右の加速度を示すGメーター">
    <defs><radialGradient id="shade"><stop stop-color="#36214c"/><stop offset="1" stop-color="#141027"/></radialGradient></defs>
    <circle cx="130" cy="101" r="77" fill="url(#shade)" stroke="#785f93"/>
@@ -73,7 +104,7 @@ button:disabled{opacity:.46;cursor:default}
    <text x="130" y="13" text-anchor="middle">加速</text><text x="130" y="196" text-anchor="middle">減速</text>
    <text x="38" y="105" text-anchor="middle">左</text><text x="222" y="105" text-anchor="middle">右</text>
    <text class="number" x="136" y="63">0.5</text>
-   <circle id="g-dot" cx="130" cy="101" r="5.5" fill="#ff8bd8" stroke="#fff2ff" stroke-width="1.4" opacity="0"/>
+   <circle id="g-dot" cx="130" cy="101" r="8.8" fill="#ff8bd8" stroke="#fff2ff" stroke-width="1.9" opacity="0"/>
   </svg>
   <div class="values"><div>前後 G<strong id="long">—</strong></div><div>左右 G<strong id="lat">—</strong></div></div>
   <p class="note" id="g-status" role="status">縦向きに固定し、停車中にゼロ調整</p>
@@ -83,6 +114,12 @@ button:disabled{opacity:.46;cursor:default}
 <div class="controls">
 <button id="start" type="button">測定開始</button><button id="cal" type="button" disabled>ゼロ調整</button><button id="stop" type="button" disabled>停止</button><button id="demo" type="button" aria-pressed="false">デモを見る</button>
 </div>
+
+<div class="alert-row" aria-label="速度の通知音">
+<label><input type="checkbox" id="sound-on" checked>100 km/h超で通知音</label>
+<button id="sound-test" type="button">音を試す</button>
+<p class="note" role="status" id="sound-status">100 km/hを超えると一度鳴ります</p>
+</div>
 <p class="help">同乗者向けの参考表示です。iPhoneを車の進行方向に対してまっすぐ、縦向きで画面が車内側を向くように固定し、平らな場所に停車して操作してください。走行中は操作せず、運転者は車のメーターを優先してください。</p>
 <p class="foot">LOCAL ONLY / NO ROUTE LOG / NOT AN OBD-II READER</p>
 </main>
@@ -90,6 +127,65 @@ button:disabled{opacity:.46;cursor:default}
 'use strict';
 const $=id=>document.getElementById(id);
 const G=9.80665, SAMPLE_MS=900, GPS_STALE=5000, MOTION_STALE=1800;
+const ALERT_OVER=100, ALERT_RESET=97;
+let chimeContext=null,chimeArmed=true;
+const chimeVoices=new Set();
+function silenceChime(){
+ for(const voice of chimeVoices){try{voice.stop();}catch{}}
+ chimeVoices.clear();
+}
+function prepareChime(){
+ try{
+   if(!chimeContext||chimeContext.state==='closed'){
+     const C=window.AudioContext||window.webkitAudioContext;
+     if(!C)return Promise.resolve(false);
+     chimeContext=new C();
+   }
+   const c=chimeContext;
+   if(c.state==='running')return Promise.resolve(true);
+   return c.resume().then(()=>c.state==='running').catch(()=>false);
+ }catch{return Promise.resolve(false);}
+}
+function strike(c,start,frequency,duration){
+ const voice=c.createOscillator(),gain=c.createGain();
+ voice.type='sine';voice.frequency.setValueAtTime(frequency,start);
+ gain.gain.setValueAtTime(.001,start);
+ gain.gain.exponentialRampToValueAtTime(.14,start+.014);
+ gain.gain.exponentialRampToValueAtTime(.001,start+duration);
+ voice.connect(gain);gain.connect(c.destination);
+ chimeVoices.add(voice);
+ voice.onended=()=>{chimeVoices.delete(voice);voice.disconnect();gain.disconnect();};
+ voice.start(start);voice.stop(start+duration+.015);
+}
+function playChime(){
+ const c=chimeContext;
+ if(!c||c.state!=='running')return false;
+ try{
+  silenceChime();
+  const t=c.currentTime+.02;
+  strike(c,t,1047,.19);
+  strike(c,t+.205,698,.33);
+  return true;
+ }catch{silenceChime();return false;}
+}
+function checkChime(kph){
+ if(mode!=='live'||!Number.isFinite(kph))return;
+ if(kph<=ALERT_RESET){chimeArmed=true;return;}
+ if(kph<=ALERT_OVER||!chimeArmed||!$('sound-on').checked)return;
+ if(playChime()){
+   chimeArmed=false;set('sound-status','100 km/h超を検知。97 km/h以下になると再び通知します');
+ }else set('sound-status','通知音を再生できません。停車中に「音を試す」で確認してください');
+}
+async function testChime(){
+ const b=$('sound-test');
+ if(mode==='live'||mode==='pending'||b.disabled)return;
+ b.disabled=true;
+ const token=gen,ok=await prepareChime();
+ b.disabled=mode==='live'||mode==='pending';
+ if(token!==gen||mode==='live'||mode==='pending')return;
+ set('sound-status',ok&&playChime()?'テスト音を再生しました':'音が出ません。Safariで開き、音量を確認してください');
+}
+
 let mode='idle',gen=0,watch=null,timer=null,raf=0,gpsAt=null,motionAt=null,started=0,geoFailed=false;
 let basis=null,cal=null,filt=null,pkLong=null,pkLat=null;
 const isNum=Number.isFinite;
@@ -100,10 +196,27 @@ const unit=a=>{const n=Math.hypot(...a);return n>.001?scale(a,1/n):null;};
 const avg=a=>a[0].map((_,i)=>a.reduce((s,v)=>s+v[i],0)/a.length);
 const set=(id,s)=>{const el=$(id);if(el.textContent!==s)el.textContent=s;};
 const n2=v=>Math.abs(v)<.005?'0.00':(v>0?'+':'')+v.toFixed(2);
+const segmentMasks={
+ '0':'1111110','1':'0110000','2':'1101101','3':'1111001','4':'0110011',
+ '5':'1011011','6':'1011111','7':'1110000','8':'1111111','9':'1111011',
+ '-':'0000001',' ':'0000000'
+};
+const segmentBank=$('segment-bank');
+const segmentSlots=[...segmentBank.querySelectorAll('[data-digit]')].map(g=>[...g.querySelectorAll('[data-segment]')]);
+let renderedSpeed=null;
 function paintSpeed(kph){
  const ok=isNum(kph)&&kph>=0;
- set('speed',ok?String(Math.round(kph)):'—');
- $('speed').setAttribute('aria-label',ok?'速度 '+Math.round(kph)+' キロメートル毎時':'速度：未計測');
+ const digits=ok?String(Math.round(kph)):'—';
+ if(digits!==renderedSpeed){
+  renderedSpeed=digits;
+  set('speed',digits);
+  $('speed').setAttribute('aria-label',ok?'速度 '+digits+' キロメートル毎時':'速度：未計測');
+  const overflow=digits.length>3;
+  segmentBank.toggleAttribute('hidden',overflow);
+  $('speed').classList.toggle('sr-only',!overflow);
+  const label=ok&&!overflow?digits.padStart(3,' '):' - ';
+  segmentSlots.forEach((segments,i)=>segments.forEach((p,j)=>p.classList.toggle('on',segmentMasks[label[i]][j]==='1')));
+ }
  $('speed-fill').style.width=(ok?Math.min(100,kph/1.2):0)+'%';
 }
 function paintPeaks(){
@@ -126,12 +239,14 @@ function updateMode(next){
  $('cal').disabled=mode!=='live';
  $('stop').disabled=mode==='idle';
  $('demo').disabled=mode==='pending'||mode==='live';
+ $('sound-test').disabled=mode==='pending'||mode==='live';
+ $('sound-on').disabled=mode==='pending'||mode==='live';
  $('demo').setAttribute('aria-pressed',String(mode==='demo'));
  set('demo',mode==='demo'?'デモを終了':'デモを見る');
 }
 function stop(){
  const wasLive=mode==='live'||mode==='pending';
- gen++;if(watch!==null)navigator.geolocation.clearWatch(watch);watch=null;
+ gen++;silenceChime();chimeArmed=true;if(watch!==null)navigator.geolocation.clearWatch(watch);watch=null;
  window.removeEventListener('devicemotion',onMotion);clearInterval(timer);timer=null;cancelAnimationFrame(raf);
  basis=null;cal=null;filt=null;motionAt=null;gpsAt=null;
  if(mode==='demo')paintPeaks();
@@ -145,7 +260,8 @@ function onGps(p){
  gpsAt=performance.now();geoFailed=false;
  if(!isNum(c.accuracy)||c.accuracy>80){paintSpeed(null);set('gps-status','位置の精度が低いため表示しません');return;}
  if(!isNum(c.speed)||c.speed<0){paintSpeed(null);set('gps-status','速度を取得できません（停止中でも未計測になることがあります）');return;}
- paintSpeed(c.speed*3.6);set('gps-status','位置情報から取得中');
+ const kph=c.speed*3.6;
+ paintSpeed(kph);checkChime(kph);set('gps-status','位置情報から取得中');
 }
 function calibrate(){
  if(mode!=='live')return;
@@ -205,6 +321,12 @@ async function start(){
  if(!window.isSecureContext){set('gps-status','測定にはHTTPSが必要です。GitHub PagesをSafariで開いてください');return;}
  const token=++gen;
  updateMode('pending');set('g-status','モーションの使用許可を確認中');
+ chimeArmed=true;
+ if($('sound-on').checked){
+   set('sound-status','100 km/hを超えると一度鳴ります');
+   prepareChime().then(ok=>{if(!ok&&token===gen)set('sound-status','通知音を準備できません。停車中に「音を試す」で確認してください');});
+ }else set('sound-status','通知音はオフです');
+
  let motion='DeviceMotionEvent' in window;
  try{if(motion&&typeof window.DeviceMotionEvent.requestPermission==='function')motion=(await window.DeviceMotionEvent.requestPermission())==='granted';}catch{motion=false;}
  if(token!==gen)return;
@@ -237,9 +359,10 @@ function toggleDemo(){
  }
  raf=requestAnimationFrame(loop);
 }
+$('sound-test').onclick=testChime;$('sound-on').onchange=()=>{if(!$('sound-on').checked)silenceChime();set('sound-status',$('sound-on').checked?'100 km/hを超えると一度鳴ります':'通知音はオフです');};
 $('start').onclick=start;$('cal').onclick=calibrate;$('stop').onclick=stop;$('demo').onclick=toggleDemo;
 window.addEventListener('pagehide',stop);
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode!=='idle')stop();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)return;if(mode!=='idle')stop();else silenceChime();});
 </script>
 </body>
 </html>
