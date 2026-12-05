@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080819">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>ZC33S // Drive HUD</title>
+<style>
+:root{color-scheme:dark;--bg:#080819;--line:#454065;--cyan:#84f8ff;--pink:#ff80ce;--ink:#f5f0ff;--muted:#beb9d7}
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;padding:max(16px,env(safe-area-inset-top)) max(15px,env(safe-area-inset-right)) max(17px,env(safe-area-inset-bottom)) max(15px,env(safe-area-inset-left));background:radial-gradient(ellipse at 88% 20%,#321343 0,transparent 54%),radial-gradient(ellipse at 0 56%,#102e50,#080819 56%);background-color:var(--bg);color:var(--ink);font:14px system-ui,sans-serif}
+main{max-width:920px;margin:auto;display:grid;gap:12px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
+.tag,.label,.mode,.unit,.gauge text,.values strong,.value,.foot{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.tag{color:var(--cyan);font-size:10px;letter-spacing:.16em;margin:0 0 3px}
+h1{font-size:clamp(24px,6.5vw,39px);margin:0;line-height:1;letter-spacing:.02em;font-weight:750}
+h1 span{color:#d0b9fa;font-weight:300}
+.mode{font-size:10px;letter-spacing:.1em;color:var(--cyan);border:1px solid var(--line);padding:6px 8px;background:#0d1327;white-space:nowrap}
+.mode[data-mode=demo]{color:#ffda91;border-color:#b68a4f}
+.dashboard{display:grid;gap:10px}
+.panel{position:relative;border:1px solid var(--line);background:linear-gradient(150deg,#0d1730f5,#150e25e8);padding:12px;overflow:hidden}
+.panel::after{content:"";pointer-events:none;position:absolute;inset:0;background:repeating-linear-gradient(0deg,#06041933 0 1px,transparent 1px 5px)}
+.speed-card{border-top:2px solid #56d9ee;box-shadow:0 0 22px #36b5dd20}
+.g-card{border-top:2px solid #df65b5;box-shadow:0 0 22px #e353d520}
+.label{font-size:10px;letter-spacing:.14em;color:var(--muted);display:flex;justify-content:space-between;gap:10px}
+.label b{color:var(--cyan);font-weight:600}
+.g-card .label b{color:var(--pink)}
+.speedline{display:flex;align-items:baseline;justify-content:center;gap:10px;margin:4px 0 0}
+.value{font-size:clamp(52px,21vw,105px);font-weight:760;line-height:1;line-height:.93;letter-spacing:-.09em;font-variant-numeric:tabular-nums;color:var(--cyan);text-shadow:0 0 24px #2ccae55a}
+.unit{font-size:15px;color:#d6eeff;white-space:nowrap}
+.speed-track{height:6px;margin:9px 1px 5px;border:1px solid #3d516c;background:repeating-linear-gradient(90deg,#171e37 0 9%,#282f4f 9% 10%);overflow:hidden}
+#speed-fill{width:0;height:100%;background:linear-gradient(90deg,#4589e9,#99fff8);box-shadow:0 0 12px #70eaff;transition:width .2s linear}
+.note{margin:3px 0 0;color:var(--muted);font-size:11px;line-height:1.5;min-height:1.5em}
+.gauge{display:block;width:min(100%,265px);height:auto;margin:0 auto;overflow:visible}
+.gauge text{fill:#d9ccf1;font-size:10px}.gauge .number{font-size:8px;fill:#a99fc9}
+#g-dot{filter:drop-shadow(0 0 7px #ff61c9);transition:opacity .15s}
+.values{display:grid;gap:6px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.values div{border:1px solid #484066;text-align:center;background:#101027;padding:5px 3px;color:#c9c1e1;font-size:11px}
+.values strong{display:block;color:#ffd0ec;font-size:15px;min-height:1.3em;font-variant-numeric:tabular-nums}
+.peaks{margin:0;color:#ddd3ef;font-size:11px;line-height:1.5}
+.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+button{min-height:44px;border-radius:3px;cursor:pointer;color:var(--ink);border:1px solid #655b86;background:#18162e;font:650 13px system-ui,sans-serif;padding:5px 7px}
+button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+button:disabled{opacity:.46;cursor:default}
+#start{color:#061426;background:var(--cyan);border-color:#a4fcff}
+#demo[aria-pressed=true]{border-color:#ffda91;color:#ffda91}
+.help{font-size:11px;line-height:1.6;margin:0;color:var(--muted)}
+.foot{color:#a5a3c1;font-size:9px;letter-spacing:.11em;margin:0}
+@media(min-width:680px){.dashboard{grid-template-columns:1fr 1fr}.controls{grid-template-columns:repeat(4,minmax(0,1fr))}.speed-card{display:flex;flex-direction:column;justify-content:space-between}.speedline{margin:auto 0}.value{font-size:clamp(68px,13vw,130px)}}
+@media(orientation:landscape) and (max-height:520px){.gauge{width:min(54%,215px)}main{gap:7px}.panel{padding:7px}.dashboard{grid-template-columns:1fr 1fr}.speed-card{display:flex;flex-direction:column;justify-content:space-between}.speedline{margin:auto 0}.value{font-size:clamp(48px,11vw,96px)}.controls{grid-template-columns:repeat(4,minmax(0,1fr))}.foot{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header><div><p class="tag">SUZUKI SWIFT SPORT / ZC33S</p><h1>DRIVE <span>HUD</span></h1></div><span class="mode" id="mode" data-mode="idle">STANDBY</span></header>
+<div class="dashboard">
+<section class="panel speed-card" aria-labelledby="speed-label">
+  <div class="label"><span id="speed-label">01 / GPS SPEED</span><b>参考値</b></div>
+  <div class="speedline"><span class="value" id="speed" aria-label="速度：未計測">—</span><span class="unit">km/h</span></div>
+  <div class="speed-track" aria-hidden="true"><div id="speed-fill"></div></div>
+  <p class="note" id="gps-status" role="status">測定開始で位置情報を取得</p>
+</section>
+<section class="panel g-card" aria-labelledby="g-label">
+  <div class="label"><span id="g-label">02 / G VECTOR</span><b>±1.0 G</b></div>
+  <svg class="gauge" viewBox="0 0 260 204" role="img" aria-label="加速・減速・左右の加速度を示すGメーター">
+   <defs><radialGradient id="shade"><stop stop-color="#36214c"/><stop offset="1" stop-color="#141027"/></radialGradient></defs>
+   <circle cx="130" cy="101" r="77" fill="url(#shade)" stroke="#785f93"/>
+   <circle cx="130" cy="101" r="38.5" fill="none" stroke="#9978ad" stroke-opacity=".7" stroke-dasharray="2 4"/>
+   <path d="M130 24v154M53 101h154" fill="none" stroke="#aa86bd" stroke-opacity=".68"/>
+   <circle cx="130" cy="101" r="2" fill="#c4a9d3"/>
+   <text x="130" y="13" text-anchor="middle">加速</text><text x="130" y="196" text-anchor="middle">減速</text>
+   <text x="38" y="105" text-anchor="middle">左</text><text x="222" y="105" text-anchor="middle">右</text>
+   <text class="number" x="136" y="63">0.5</text>
+   <circle id="g-dot" cx="130" cy="101" r="5.5" fill="#ff8bd8" stroke="#fff2ff" stroke-width="1.4" opacity="0"/>
+  </svg>
+  <div class="values"><div>前後 G<strong id="long">—</strong></div><div>左右 G<strong id="lat">—</strong></div></div>
+  <p class="note" id="g-status" role="status">縦向きに固定し、停車中にゼロ調整</p>
+</section>
+</div>
+<p class="peaks" id="peaks">今回の最大G（絶対値）　前後 — ／ 左右 —</p>
+<div class="controls">
+<button id="start" type="button">測定開始</button><button id="cal" type="button" disabled>ゼロ調整</button><button id="stop" type="button" disabled>停止</button><button id="demo" type="button" aria-pressed="false">デモを見る</button>
+</div>
+<p class="help">同乗者向けの参考表示です。iPhoneを車の進行方向に対してまっすぐ、縦向きで画面が車内側を向くように固定し、平らな場所に停車して操作してください。走行中は操作せず、運転者は車のメーターを優先してください。</p>
+<p class="foot">LOCAL ONLY / NO ROUTE LOG / NOT AN OBD-II READER</p>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const G=9.80665, SAMPLE_MS=900, GPS_STALE=5000, MOTION_STALE=1800;
+let mode='idle',gen=0,watch=null,timer=null,raf=0,gpsAt=null,motionAt=null,started=0,geoFailed=false;
+let basis=null,cal=null,filt=null,pkLong=null,pkLat=null;
+const isNum=Number.isFinite;
+const vec=v=>v&&isNum(v.x)&&isNum(v.y)&&isNum(v.z)?[v.x,v.y,v.z]:null;
+const sub=(a,b)=>a.map((v,i)=>v-b[i]),scale=(a,b)=>a.map(v=>v*b),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const unit=a=>{const n=Math.hypot(...a);return n>.001?scale(a,1/n):null;};
+const avg=a=>a[0].map((_,i)=>a.reduce((s,v)=>s+v[i],0)/a.length);
+const set=(id,s)=>{const el=$(id);if(el.textContent!==s)el.textContent=s;};
+const n2=v=>Math.abs(v)<.005?'0.00':(v>0?'+':'')+v.toFixed(2);
+function paintSpeed(kph){
+ const ok=isNum(kph)&&kph>=0;
+ set('speed',ok?String(Math.round(kph)):'—');
+ $('speed').setAttribute('aria-label',ok?'速度 '+Math.round(kph)+' キロメートル毎時':'速度：未計測');
+ $('speed-fill').style.width=(ok?Math.min(100,kph/1.2):0)+'%';
+}
+function paintPeaks(){
+ set('peaks','今回の最大G（絶対値）　前後 '+(pkLong===null?'—':pkLong.toFixed(2))+' ／ 左右 '+(pkLat===null?'—':pkLat.toFixed(2)));
+}
+function paintG(f,r,record){
+ const ok=isNum(f)&&isNum(r);
+ const d=$('g-dot');
+ if(ok){
+  const s=77/Math.max(1,Math.hypot(f,r));d.setAttribute('cx',String(130+r*s));d.setAttribute('cy',String(101-f*s));
+  if(record){pkLong=Math.max(pkLong??0,Math.abs(f));pkLat=Math.max(pkLat??0,Math.abs(r));paintPeaks();}
+ }
+ d.setAttribute('opacity',ok?'1':'0');
+ set('long',ok?n2(f):'—');set('lat',ok?n2(r):'—');
+}
+function updateMode(next){
+ mode=next;$('mode').dataset.mode=mode;
+ set('mode',mode==='demo'?'DEMO / 模擬':mode==='live'?'LIVE / 測定':mode==='pending'?'許可を確認中':'STANDBY');
+ $('start').disabled=mode==='live'||mode==='pending';
+ $('cal').disabled=mode!=='live';
+ $('stop').disabled=mode==='idle';
+ $('demo').disabled=mode==='pending'||mode==='live';
+ $('demo').setAttribute('aria-pressed',String(mode==='demo'));
+ set('demo',mode==='demo'?'デモを終了':'デモを見る');
+}
+function stop(){
+ const wasLive=mode==='live'||mode==='pending';
+ gen++;if(watch!==null)navigator.geolocation.clearWatch(watch);watch=null;
+ window.removeEventListener('devicemotion',onMotion);clearInterval(timer);timer=null;cancelAnimationFrame(raf);
+ basis=null;cal=null;filt=null;motionAt=null;gpsAt=null;
+ if(mode==='demo')paintPeaks();
+ updateMode('idle');paintSpeed(null);paintG(null,null,false);
+ set('gps-status',wasLive?'測定停止':'測定開始で位置情報を取得');
+ set('g-status','縦向きに固定し、停車中にゼロ調整');
+}
+function onGps(p){
+ const c=p.coords;
+ if(!isNum(p.timestamp)||Date.now()-p.timestamp>GPS_STALE){paintSpeed(null);set('gps-status','GPSの更新を待っています');return;}
+ gpsAt=performance.now();geoFailed=false;
+ if(!isNum(c.accuracy)||c.accuracy>80){paintSpeed(null);set('gps-status','位置の精度が低いため表示しません');return;}
+ if(!isNum(c.speed)||c.speed<0){paintSpeed(null);set('gps-status','速度を取得できません（停止中でも未計測になることがあります）');return;}
+ paintSpeed(c.speed*3.6);set('gps-status','位置情報から取得中');
+}
+function calibrate(){
+ if(mode!=='live')return;
+ basis=null;filt=null;paintG(null,null,false);
+ cal={t:performance.now(),samples:[],lin:[],method:null};
+ $('cal').disabled=true;
+ set('g-status','ゼロ調整中… 約1秒間、車とiPhoneを動かさないでください');
+}
+function finishCalibration(c){
+ const reset=msg=>{set('g-status',msg);};
+ if(c.samples.length<4){reset('モーションデータが不足しています。再度ゼロ調整してください');return;}
+ const gravity=avg(c.samples),up=unit(gravity);
+ if(!up||Math.hypot(...gravity)<7||Math.hypot(...gravity)>12.5
+    ||c.samples.some(v=>Math.hypot(...sub(v,gravity))>.52)
+    ||c.lin.some(v=>Math.hypot(...v)>.60)){
+  reset('揺れを検出しました。平らな場所に停車して再調整してください');return;
+ }
+ if(up[1]<.45){reset('画面を車内側に向け、iPhoneを縦に立てて再調整してください');return;}
+ const x=[1,0,0],right=unit(sub(x,scale(up,dot(x,up)))),front=right&&unit(cross(up,right));
+ if(!front){reset('iPhoneの向きを確認し、再調整してください');return;}
+ basis={right,front,baseline:c.method==='linear'?avg(c.lin):gravity,method:c.method};
+ set('g-status',c.method==='linear'?'測定中（停車時のゼロ調整済み）':'測定中（簡易補正：坂や端末の傾きの影響あり）');
+}
+function onMotion(e){
+ if(mode!=='live')return;
+ const raw=vec(e.accelerationIncludingGravity),linear=vec(e.acceleration);
+ if(!raw)return;
+ const t=performance.now();motionAt=t;
+ if(cal){
+  const method=linear?'linear':'raw';
+  if(cal.method&&cal.method!==method)return;
+  cal.method=method;
+  cal.samples.push(linear?sub(raw,linear):raw);
+  if(linear)cal.lin.push(linear);
+  if(t-cal.t>=SAMPLE_MS){
+   const c=cal;cal=null;$('cal').disabled=false;finishCalibration(c);
+  }
+  return;
+ }
+ if(!basis)return;
+ if(basis.method==='linear'&&!linear){paintG(null,null,false);return;}
+ const v=sub(basis.method==='linear'?linear:raw,basis.baseline);
+ const f=dot(v,basis.front)/G,r=dot(v,basis.right)/G;
+ filt=filt?[filt[0]*.74+f*.26,filt[1]*.74+r*.26]:[f,r];
+ paintG(filt[0],filt[1],true);
+}
+function checkStale(){
+ const now=performance.now();
+ if(gpsAt!==null&&now-gpsAt>GPS_STALE){paintSpeed(null);set('gps-status','GPSの更新が途切れました');gpsAt=null;}
+ if(gpsAt===null&&!geoFailed&&now-started>9000&&$('gps-status').textContent==='GPSの測位中…')set('gps-status','GPSの測位を待っています');
+ if(cal&&now-cal.t>2600){cal=null;$('cal').disabled=false;set('g-status','モーションを取得できません。Safariと権限を確認してください');}
+ if(basis&&(motionAt===null||now-motionAt>MOTION_STALE)){basis=null;filt=null;paintG(null,null,false);set('g-status','センサーの更新が途切れました。停車中に再調整してください');}
+}
+async function start(){
+ if(mode==='demo')stop();
+ if(mode!=='idle')return;
+ if(!window.isSecureContext){set('gps-status','測定にはHTTPSが必要です。GitHub PagesをSafariで開いてください');return;}
+ const token=++gen;
+ updateMode('pending');set('g-status','モーションの使用許可を確認中');
+ let motion='DeviceMotionEvent' in window;
+ try{if(motion&&typeof window.DeviceMotionEvent.requestPermission==='function')motion=(await window.DeviceMotionEvent.requestPermission())==='granted';}catch{motion=false;}
+ if(token!==gen)return;
+ pkLong=null;pkLat=null;paintPeaks();started=performance.now();geoFailed=false;
+ updateMode('live');
+ if(motion){window.addEventListener('devicemotion',onMotion);set('g-status','平らな場所で停車し、ゼロ調整を押してください');}
+ else{$('cal').disabled=true;set('g-status','モーションセンサーを使用できません（権限またはブラウザを確認）');}
+ if(navigator.geolocation){
+  set('gps-status','GPSの測位中…');
+  try{watch=navigator.geolocation.watchPosition(p=>{if(token===gen)onGps(p);},err=>{
+    if(token!==gen)return;paintSpeed(null);gpsAt=null;geoFailed=true;
+    set('gps-status',err.code===1?'位置情報が許可されていません':'GPSの測位を待っています');
+  },{enableHighAccuracy:true,maximumAge:0,timeout:10000});}
+  catch{geoFailed=true;set('gps-status','位置情報を使用できません');}
+ }else{geoFailed=true;set('gps-status','位置情報に対応していません');}
+ timer=setInterval(checkStale,500);
+}
+function toggleDemo(){
+ if(mode==='demo'){stop();return;}
+ if(mode!=='idle')return;
+ updateMode('demo');set('gps-status','デモ表示 · 位置情報は未使用');set('g-status','デモ表示 · 加速度センサーは未使用');
+ set('peaks','デモ中は最大Gを記録しません');
+ const t0=performance.now();
+ function loop(now){
+  if(mode!=='demo')return;
+  const t=(now-t0)/1000;
+  paintSpeed(53+15*Math.sin(t*.6)+6*Math.sin(t*.29));
+  paintG(.14*Math.cos(t*.6)+.055*Math.sin(t*1.7),.58*Math.sin(t*.82),false);
+  raf=requestAnimationFrame(loop);
+ }
+ raf=requestAnimationFrame(loop);
+}
+$('start').onclick=start;$('cal').onclick=calibrate;$('stop').onclick=stop;$('demo').onclick=toggleDemo;
+window.addEventListener('pagehide',stop);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode!=='idle')stop();});
+</script>
+</body>
+</html>
+
